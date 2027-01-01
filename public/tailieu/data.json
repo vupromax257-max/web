@@ -1,5 +1,4 @@
 [
-  { "ten": "Bài tập về nhà", "muc": "Học tập", "tai": "files/baitapvenha.docx" },
-  { "ten": "Đề cương ôn thi", "muc": "Học tập", "tai": "https://github.com/ten-ban/kho/blob/main/decuong.pdf", "tenfile": "Đề cương học kỳ 1" },
-  { "ten": "Trang tra cứu", "muc": "Thông tin", "link": "https://vi.wikipedia.org" }
+  { "ten": "leak đề thi sở k12 34 tỉnh", "muc": "leakk12", "tai": "https://github.com/ten-ban/kho/blob/main/decuong.pdf", "tenfile": "bugztovetek" },
+  { "ten": "Trang tra cứu", "muc": "main", "link": "https://vi.wikipedia.org" }
 ]
