@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kho tài liệu</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b0b; color: #eee; font-family: system-ui, sans-serif; }
+  main { max-width: 640px; margin: auto; padding: 16px; }
+  button, .btn, input, select {
+    font: inherit; color: #eee; background: #1c1c1c;
+    border: 1px solid #333; border-radius: 8px; padding: 9px 14px;
+  }
+  button, .btn { cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tools input { flex: 1; min-width: 180px; }
+  .item { background: #141414; border: 1px solid #262626; border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .name { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .link { flex: 1; min-width: 0; color: #6cb6ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <button id="back">← Quay lại</button>
+  <h2>Kho tài liệu</h2>
+  <div class="tools">
+    <input id="search" placeholder="Tìm theo tên...">
+    <select id="cat"><option value="">Tất cả mục</option></select>
+    <select id="type">
+      <option value="">Mọi loại</option>
+      <option value="tai">Có tải về</option>
+      <option value="link">Có link</option>
+    </select>
+    <select id="sort">
+      <option value="1">A → Z</option>
+      <option value="-1">Z → A</option>
+    </select>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let data = [];
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+function safeURL(s) {
+  if (!s) return null;
+  try {
+    const u = new URL(s, location.href);
+    return ['http:', 'https:'].includes(u.protocol) ? u : null;
+  } catch (e) { return null; }
+}
+function direct(u) {
+  const url = new URL(u.href);
+  if (url.hostname === 'github.com' && url.pathname.includes('/blob/')) {
+    url.hostname = 'raw.githubusercontent.com';
+    url.pathname = url.pathname.replace('/blob/', '/');
+    url.search = '';
+  }
+  if (url.hostname === 'drive.google.com') {
+    const id = url.pathname.match(/\/file\/d\/([^/]+)/)?.[1] || url.searchParams.get('id');
+    if (id) return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
+  }
+  return url.href;
+}
+function fileName(item, u) {
+  const hasExt = /\.(?=[a-z0-9]*[a-z])[a-z0-9]{1,8}$/i;
+  let name = (item.tenfile || item.ten).replace(/[\\/:*?"<>|]/g, '-');
+  if (!hasExt.test(name)) name += u.pathname.match(hasExt)?.[0] || '';
+  return name;
+}
+async function download(item, u, btn) {
+  const href = direct(u);
+  if (new URL(href).hostname === 'drive.google.com') return location.assign(href);
+  btn.disabled = true;
+  btn.textContent = 'Đang tải...';
+  try {
+    const res = await fetch(href);
+    if (!res.ok) {
+      alert('Không tải được, lỗi ' + res.status);
+    } else {
+      const a = el('a');
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = fileName(item, u);
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+  } catch (e) {
+    location.assign(href);
+  }
+  btn.disabled = false;
+  btn.textContent = 'Tải về';
+}
+function render() {
+  const q = plain($('search').value);
+  const cat = $('cat').value, type = $('type').value, dir = Number($('sort').value);
+  const shown = data
+    .filter(x => plain(x.ten).includes(q) && (!cat || x.muc === cat) && (!type || x[type]))
+    .sort((a, b) => dir * a.ten.localeCompare(b.ten, 'vi', { numeric: true }));
+
+  $('list').innerHTML = '';
+  if (!shown.length) $('list').append(el('p', '', 'Không có gì ở đây cả.'));
+  shown.forEach(item => {
+    const box = el('div', 'item'), row = el('div', 'row');
+    const tai = safeURL(item.tai), link = safeURL(item.link);
+
+    if (tai) {
+      const btn = el('button', '', 'Tải về');
+      btn.onclick = () => download(item, tai, btn);
+      row.append(btn);
+    }
+    if (link) {
+      const a = el('a', 'link', item.link);
+      a.href = link.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      row.append(a);
+    }
+    box.append(el('div', 'name', item.ten), row);
+    $('list').append(box);
+  });
+}
+async function load() {
+  try {
+    const res = await fetch('data.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    data = (await res.json()).map(x => ({ ...x, ten: String(x.ten || 'Không tên') }));
+    [...new Set(data.map(x => x.muc).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'vi'))
+      .forEach(m => $('cat').add(new Option(m, m)));
+    render();
+  } catch (e) {
+    $('list').textContent = 'Không đọc được data.json. Kiểm tra xem file có cùng thư mục và đúng cú pháp chưa.';
+  }
+}
+$('back').onclick = () => {
+  if (history.length > 1) history.back();
+  else alert('Không có trang trước để quay lại.');
+};
+['search', 'cat', 'type', 'sort'].forEach(id => $(id).oninput = render);
+load();
+</script>
+</body>
+</html>
