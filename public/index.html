@@ -1,5 +1,70 @@
-<!doctype html>
-<meta charset="utf-8">
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Web của tôi</title>
-<h1>Xin chào!</h1>
+<title>Trang chính</title>
+<style>
+  :root { color-scheme: dark; --bg:#000; --card:#121418; --line:#2a2f37; --text:#f2f4f7; --muted:#9aa3af; --accent:#7cc4ff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { min-height:100vh; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; display:flex; justify-content:center; align-items:center; padding:20px; }
+  main { width:100%; max-width:720px; }
+  h1 { text-align:center; font-size:1.6rem; margin-bottom:20px; }
+  .menu { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .btn { display:block; padding:18px 12px; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:12px; font:inherit; font-weight:600; text-align:center; text-decoration:none; cursor:pointer; }
+  .btn:hover, .btn:focus-visible { border-color:var(--accent); color:var(--accent); }
+  #info { position:relative; margin-top:20px; padding:56px 16px 16px; border:1px solid var(--line); border-radius:16px; }
+  #info[hidden] { display:none; }
+  .close { position:absolute; top:10px; right:10px; width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:1.3rem; cursor:pointer; }
+  .close:hover, .close:focus-visible { border-color:var(--accent); color:var(--accent); }
+  .person { display:flex; align-items:center; gap:14px; padding:14px; margin-bottom:10px; background:var(--card); border-radius:12px; }
+  .person img { width:56px; height:56px; flex-shrink:0; border-radius:10px; object-fit:cover; border:1px solid var(--line); }
+  .person div { min-width:0; }
+  .person p { color:var(--muted); font-size:.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .about { padding:12px 4px 0; line-height:1.6; color:var(--muted); }
+  .about h2 { color:var(--text); font-size:1.1rem; margin-bottom:6px; }
+  @media (max-width:560px) { .menu { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Trang chính</h1>
+  <nav class="menu">
+    <a class="btn" href="tailieu/data1.html">share</a>
+    <a class="btn" href="tools/toolall.html">tool</a>
+    <button class="btn" id="openInfo" aria-expanded="false" aria-controls="info">Info</button>
+  </nav>
+  <section id="info" hidden>
+    <button class="close" id="closeInfo" aria-label="Đóng">×</button>
+    <div class="person">
+      <img src="https://i.pravatar.cc/112?img=12" alt="Avatar 1">
+      <div>
+        <h3>Tên thứ nhất</h3>
+        <p>Giới thiệu ngắn một dòng.</p>
+      </div>
+    </div>
+    <div class="person">
+      <img src="https://i.pravatar.cc/112?img=32" alt="Avatar 2">
+      <div>
+        <h3>Tên thứ hai</h3>
+        <p>Giới thiệu ngắn một dòng.</p>
+      </div>
+    </div>
+    <div class="about">
+      <h2>Giới thiệu</h2>
+      <p>Viết phần giới thiệu chung về bạn, nhóm hoặc trang web ở đây.</p>
+    </div>
+  </section>
+</main>
+<script>
+  const info = document.getElementById('info');
+  const openBtn = document.getElementById('openInfo');
+  function showInfo(show) {
+    info.hidden = !show;
+    openBtn.setAttribute('aria-expanded', show);
+  }
+  openBtn.addEventListener('click', () => showInfo(true));
+  document.getElementById('closeInfo').addEventListener('click', () => showInfo(false));
+</script>
+</body>
+</html>
