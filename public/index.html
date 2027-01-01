@@ -24,13 +24,37 @@
   .about { padding:12px 4px 0; line-height:1.6; color:var(--muted); }
   .about h2 { color:var(--text); font-size:1.1rem; margin-bottom:6px; }
   @media (max-width:560px) { .menu { grid-template-columns:1fr; } }
+  #lock { position:relative; margin-top:20px; padding:16px; border:1px solid var(--line); border-radius:16px; }
+  #lock[hidden], #keyBar[hidden] { display:none; }
+  #lock h2 { font-size:1.1rem; padding:6px 44px 6px 0; }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  #keyInput { flex:1; min-width:0; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:16px; }
+  .row .btn { padding:12px 16px; }
+  #hint { margin-top:10px; color:var(--muted); line-height:1.5; }
+  #avatar2 { cursor:pointer; }
+  #keyBar { position:fixed; left:16px; right:16px; bottom:16px; max-width:720px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; background:var(--card); border:1px solid var(--accent); border-radius:12px; }
+  #keyBar .close { position:static; flex-shrink:0; }
 </style>
 </head>
 <body>
+<section id="lock" hidden>
+  <button class="close" id="closeLock" aria-label="Đóng">×</button>
+  <h2>Nhập khóa để vào share</h2>
+  <form class="row" id="keyForm">
+    <input id="keyInput" placeholder="Khóa là gì ta?" autocomplete="off" autocapitalize="off">
+    <button class="btn" type="submit">Mở</button>
+  </form>
+  <p id="hint" aria-live="polite"></p>
+</section>
+<!-- chúc mừng thám tử,bạn soi đúng chỗ rồi!khóa nằm ngay dưới đây -->
+<div id="keyBar" hidden>
+  <span>Khóa: <b id="keyText">buzgtovetek</b></span>
+  <button class="close" id="closeKey" aria-label="Đóng">×</button>
+</div>
 <main>
   <h1>Trang chính</h1>
   <nav class="menu">
-    <a class="btn" href="tailieu/data1.html">share</a>
+    <button class="btn" id="shareBtn">share</button>
     <a class="btn" href="tools/toolall.html">tool</a>
     <button class="btn" id="openInfo" aria-expanded="false" aria-controls="info">Info</button>
   </nav>
@@ -44,7 +68,7 @@
       </div>
     </div>
     <div class="person">
-      <img src="https://github.com/vupromax257-max/web/blob/main/public/maindata/buzgtovetek.jpeg?raw=true" alt="Avatar 2">
+      <img id="avatar2" src="https://github.com/vupromax257-max/web/blob/main/public/maindata/buzgtovetek.jpeg?raw=true" alt="Avatar 2" role="button" tabindex="0">
       <div>
         <h3>buzgtovetek</h3>
         <p>đó là một cái bẫy</p>
@@ -69,6 +93,40 @@
   }
   openBtn.addEventListener('click', () => showInfo(true));
   document.getElementById('closeInfo').addEventListener('click', () => showInfo(false));
+const lock = document.getElementById('lock');
+const keyInput = document.getElementById('keyInput');
+const hint = document.getElementById('hint');
+const keyBar = document.getElementById('keyBar');
+const avatar2 = document.getElementById('avatar2');
+const hints = [
+  'sai rồi. gợi ý:người tò mò hay "soi source" lắm đó',
+  'vẫn chưa đúng.thử ghé mục Info xem có ai đang giữ bí mật không',
+  'thôi nói luôn:mở info rồi bấm vào Avatar 2.đừng bảo là tôi chỉ nhé'
+];
+let wrong = 0;
+document.getElementById('shareBtn').addEventListener('click', () => {
+  lock.hidden = false;
+  hint.textContent = 'chưa có khóa?cứ nhập bừa đi,sai sẽ có gợi ý';
+  keyInput.focus();
+});
+document.getElementById('closeLock').addEventListener('click', () => lock.hidden = true);
+document.getElementById('keyForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const key = document.getElementById('keyText').textContent;
+  if (keyInput.value.trim().toUpperCase() === key.toUpperCase()) {
+    location.href = 'tailieu/data1.html';
+  } else {
+    hint.textContent = hints[Math.min(wrong++, hints.length - 1)];
+  }
+});
+avatar2.addEventListener('click', () => keyBar.hidden = false);
+avatar2.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    keyBar.hidden = false;
+  }
+});
+document.getElementById('closeKey').addEventListener('click', () => keyBar.hidden = true);
 </script>
 </body>
 </html>
