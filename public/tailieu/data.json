@@ -1,9 +1,10 @@
 [
   { "ten": "leak đề thi sở văn k12 34 tỉnh", "muc": "leak", "tai": "https://github.com/vupromax257-max/web/blob/main/public/maindata/hellonewyear.docx", "tenfile": "bugztovetek" },
-  { "ten": "Trang tra cứu", "muc": "tư liệu", "link": "https://vi.wikipedia.org" },
+  { "ten": "Trang tra cứu", "muc": "check web", "link": "https://vi.wikipedia.org" },
   { "ten": "leak đề thi sở toán k12 34 tỉnh", "muc": "leak", "tai": "https://github.com/vupromax257-max/web/blob/main/public/maindata/hellonewyear2.docx", "tenfile": "bugtovetek" },
   { "ten": "discord status 24/7", "muc": ["discord","tools"], "link": "https://status.cry.best/" },
   {"ten":"freellmapi","muc":["AI","tools","github","open source"],"link":"https://github.com/tashfeenahmed/freellmapi"},
   {"ten":"free 600+ icon svg - main:https://svgl.app/","muc":["tools","github","web","open source"],"link":"https://github.com/pheralb/svgl"},
-  {"ten":"dịch ngược APK","muc":["tools","github","open source"],"link":"https://github.com/skylot/jadx"}
+  {"ten":"dịch ngược APK","muc":["tools","github","open source"],"link":"https://github.com/skylot/jadx"},
+  {"ten":"dùng metadate ảnh để xem thông tin","muc":"check web","link":"https://jimpl.com/"}
 ]
