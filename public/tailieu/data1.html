@@ -19,6 +19,9 @@
   .name { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
   .row { display: flex; gap: 8px; align-items: center; }
   .link { flex: 1; min-width: 0; color: #6cb6ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tags:empty { display: none; }
+  .tags button { font-size: 12px; padding: 2px 10px; border-radius: 99px; }
 </style>
 </head>
 <body>
@@ -104,7 +107,7 @@ function render() {
   const q = plain($('search').value);
   const cat = $('cat').value, type = $('type').value, dir = Number($('sort').value);
   const shown = data
-    .filter(x => plain(x.ten).includes(q) && (!cat || x.muc === cat) && (!type || x[type]))
+    .filter(x => plain(x.ten).includes(q) && (!cat || x.muc.includes(cat)) && (!type || x[type]))
     .sort((a, b) => dir * a.ten.localeCompare(b.ten, 'vi', { numeric: true }));
 
   $('list').innerHTML = '';
@@ -125,7 +128,13 @@ function render() {
       a.rel = 'noopener';
       row.append(a);
     }
-    box.append(el('div', 'name', item.ten), row);
+    const tags = el('div', 'tags');
+    item.muc.forEach(m => {
+      const t = el('button', '', m);
+      t.onclick = () => { $('cat').value = m; render(); };
+      tags.append(t);
+    });
+    box.append(el('div', 'name', item.ten), tags, row);
     $('list').append(box);
   });
 }
@@ -133,8 +142,13 @@ async function load() {
   try {
     const res = await fetch('data.json', { cache: 'no-store' });
     if (!res.ok) throw new Error();
-    data = (await res.json()).map(x => ({ ...x, ten: String(x.ten || 'Không tên') }));
-    [...new Set(data.map(x => x.muc).filter(Boolean))]
+    data = (await res.json()).map(x => ({
+      ...x,
+      ten: String(x.ten || 'Không tên'),
+      //chuỗi,mảng hay bỏ trống đều biến thành mảng
+      muc: [...new Set([].concat(x.muc || []).map(m => String(m).trim()).filter(Boolean))]
+    }));
+    [...new Set(data.flatMap(x => x.muc))]
       .sort((a, b) => a.localeCompare(b, 'vi'))
       .forEach(m => $('cat').add(new Option(m, m)));
     render();
