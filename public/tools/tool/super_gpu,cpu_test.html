@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tra tấn GPU</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:#000; color:#ddd; font-family:system-ui,sans-serif;
+         display:flex; flex-direction:column; align-items:center; padding:24px 16px 240px; }
+  button { width:100%; padding:12px; margin:6px 0; background:#111; border:1px solid #333;
+           border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; color:#ddd; }
+  button:hover { background:#1c1c1c; }
+  button.on { border-color:currentColor; box-shadow:0 0 12px currentColor; }
+  .box { width:100%; max-width:360px; text-align:center; }
+  small { display:block; font-weight:normal; opacity:.75; }
+  #status { min-height:70px; line-height:1.6; }
+  #corner { position:fixed; left:12px; bottom:12px; width:150px; }
+  #icon { width:150px; height:150px; object-fit:contain; filter:url(#bowhite); display:block; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="bowhite" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" result="m"
+      values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -8 -8 -8 0 23.5"/>
+    <feComposite in="m" in2="SourceGraphic" operator="in"/>
+  </filter>
+</svg>
+
+<div class="box">
+  <h2>Tra tấn GPU</h2>
+  <label><input type="checkbox" id="retreat" checked> Tự rút lui (30 giây, riêng địa ngục 20 giây)</label>
+  <p id="status">Máy đang bình yên. Tạm thời.</p>
+
+  <button style="color:#4ade80" data-lv="0">1. Khởi động nhẹ<small>ép xuống khoảng 30 FPS</small></button>
+  <button style="color:#facc15" data-lv="1">2. Hơi nóng rồi<small>khoảng 20 FPS</small></button>
+  <button style="color:#fb923c" data-lv="2">3. Quạt gào thét<small>khoảng 10 FPS</small></button>
+  <button style="color:#f87171" data-lv="3">4. Xin tha<small>khoảng 1–5 FPS</small></button>
+  <button style="color:#c084fc" data-lv="4">5. ĐỊA NGỤC<small>CẢNH BÁO: có thể đơ máy, sập trình duyệt</small></button>
+  <button id="stop">DỪNG TẤT CẢ</button>
+</div>
+
+<div id="corner">
+  <button id="back">← Quay lại</button>
+  <img id="icon" alt="icon">
+</div>
+<script>
+const LINK_ICON = "https://github.com/vupromax257-max/web/blob/main/public/maindata/vuxpromaz.jpg?raw=true" + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150">' +
+  '<rect width="150" height="150" fill="white"/>' +
+  '<path d="M75 15C95 50 120 65 115 100C110 145 40 145 35 100C32 75 50 65 55 45C65 60 70 65 75 75C85 55 80 35 75 15Z" fill="#f97316"/></svg>');
+const LEVELS = [
+  { fps:30, cpu:0    },
+  { fps:20, cpu:0.25 },
+  { fps:10, cpu:0.5  },
+  { fps:3,  cpu:0.75 },
+  { fps:1,  cpu:1    }
+];
+const MAX_LOAD = 20000;
+const $ = id => document.getElementById(id);
+const levelButtons = document.querySelectorAll('[data-lv]');
+$('icon').src = LINK_ICON;
+let run = null;
+function createGPU() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' });
+  if (!gl) return null;
+  const vs = `#version 300 es
+  void main(){
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+  const fs = `#version 300 es
+  precision highp float;
+  uniform float seed;
+  out vec4 color;
+  void main(){
+    vec3 v = vec3(gl_FragCoord.xy / 256.0 - 1.0, fract(seed));
+    float a = 0.0;
+    for (int i = 0; i < 96; i++) {
+      v = abs(v) / max(dot(v, v), 0.05) - vec3(0.7, 0.6, 0.5);
+      v += sin(v.yzx + seed) * 0.1;
+      a += length(v) * 0.001;
+    }
+    color = vec4(fract(v * a), 0.5);
+  }`;
+  const program = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  return { canvas, gl, seed: gl.getUniformLocation(program, 'seed') };
+}
+function startCPU(ratio) {
+  if (!ratio) return [];
+  const count = Math.max(1, Math.round((navigator.hardwareConcurrency || 4) * ratio));
+  const url = URL.createObjectURL(new Blob(
+    ['let x=0; while(true){ x += Math.sqrt(Math.random()) * Math.sin(x); }'],
+    { type: 'text/javascript' }));
+  const workers = Array.from({ length: count }, () => new Worker(url));
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return workers;
+}
+function stop(message = 'Đã dừng. Máy được thở rồi.') {
+  if (run) {
+    cancelAnimationFrame(run.raf);
+    clearInterval(run.timer);
+    run.workers.forEach(w => w.terminate());
+    run.gpu.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    run = null;
+  }
+  levelButtons.forEach(b => b.classList.remove('on'));
+  $('status').textContent = message;
+}
+function start(level) {
+  stop();
+  if (level === 4 && !confirm('Địa ngục có thể làm đơ máy hoặc sập trình duyệt. Đã lưu việc chưa? Vẫn chơi?')) return;
+
+  const gpu = createGPU();
+  if (!gpu) return stop('Không bật được WebGL2. Hãy tải lại trang hoặc đổi trình duyệt.');
+
+  const cfg = LEVELS[level];
+  const r = run = { gpu, level, load: 1, fence: null, frames: 0, fps: 0,
+                    since: performance.now(), began: performance.now(),
+                    workers: startCPU(cfg.cpu) };
+  levelButtons[level].classList.add('on');
+  function frame(now) {
+    if (run !== r) return;
+    const { gl, seed } = r.gpu;
+    if (gl.isContextLost()) return stop('GPU đầu hàng (mất WebGL). Tải lại trang nếu muốn phục thù.');
+    if (r.fence && gl.getSyncParameter(r.fence, gl.SYNC_STATUS) === gl.SIGNALED) {
+      gl.deleteSync(r.fence);
+      r.fence = null;
+      r.frames++;
+    }
+    const elapsed = now - r.since;
+    if (elapsed >= 600 && (r.frames >= 2 || elapsed >= 1500)) {
+      r.fps = r.frames * 1000 / elapsed;
+      const factor = Math.min(2, Math.max(0.5, Math.pow(r.fps / cfg.fps, 0.6)));
+      r.load = Math.min(MAX_LOAD, Math.max(1, r.load * factor));
+      r.frames = 0;
+      r.since = now;
+    }
+    if (!r.fence) {
+      for (let i = 0; i < Math.round(r.load); i++) {
+        gl.uniform1f(seed, now * 0.001 + i * 0.013);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      r.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+    }
+    r.raf = requestAnimationFrame(frame);
+  }
+  r.raf = requestAnimationFrame(frame);
+  r.timer = setInterval(() => {
+    const seconds = (performance.now() - r.began) / 1000;
+    const limit = r.level === 4 ? 20 : 30;
+    const auto = $('retreat').checked;
+    if (auto && seconds >= limit) return stop('Đã tự rút lui. Không hèn đâu, đó là chiến thuật.');
+    $('status').innerHTML =
+      `FPS render: <b>${r.fps.toFixed(1)}</b> | Tải GPU: ${Math.round(r.load)}<br>` +
+      `Luồng CPU đang bị hành: ${r.workers.length}<br>` +
+      (auto ? `Rút lui sau ${Math.ceil(limit - seconds)} giây` : 'Không có đường lui!');
+  }, 250);
+}
+
+levelButtons.forEach(b => b.onclick = () => start(Number(b.dataset.lv)));
+$('stop').onclick = () => stop();
+$('back').onclick = () => {
+  stop();
+  if (history.length > 1) history.back();
+  else $('status').textContent = 'Không có trang trước để quay về. Hết đường chạy rồi.';
+};
+addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && run) stop(); });
+</script>
+</body>
+</html>
